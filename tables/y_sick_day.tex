@@ -1,0 +1,16 @@
+{
+\def\sym#1{\ifmmode^{#1}\else\(^{#1}\)\fi}
+\begin{tabular}{l*{9}{c}}
+\toprule
+            &\multicolumn{1}{c}{Monday}&\multicolumn{1}{c}{Tuesday}&\multicolumn{1}{c}{Wednesday}&\multicolumn{1}{c}{Thursday}&\multicolumn{1}{c}{Friday}&\multicolumn{1}{c}{Saturday}&\multicolumn{1}{c}{Sunday}&\multicolumn{1}{c}{Weekday}&\multicolumn{1}{c}{Weekend}\\
+\midrule
+tmax        &      0.0009         &      0.0008         &      0.0006         &      0.0020\sym{***}&      0.0008         &      0.0001         &      0.0003         &      0.0052\sym{***}&      0.0003         \\
+            &     (0.001)         &     (0.001)         &     (0.001)         &     (0.001)         &     (0.001)         &     (0.000)         &     (0.000)         &     (0.002)         &     (0.000)         \\
+Constant    &      0.2840\sym{***}&      0.2335\sym{***}&      0.2102\sym{***}&      0.1610\sym{***}&      0.1642\sym{***}&      0.0448\sym{***}&      0.0133\sym{***}&      1.0311\sym{***}&      0.0577\sym{***}\\
+            &     (0.021)         &     (0.020)         &     (0.018)         &     (0.017)         &     (0.016)         &     (0.007)         &     (0.005)         &     (0.044)         &     (0.008)         \\
+\midrule
+N           &    19815615         &    19815615         &    19815615         &    19815615         &    19815615         &    19815615         &    19815615         &    19815615         &    19815615         \\
+Mean        &                     &                     &                     &                     &                     &                     &                     &                     &                     \\
+\bottomrule
+\end{tabular}
+}

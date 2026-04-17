@@ -1,0 +1,16 @@
+{
+\def\sym#1{\ifmmode^{#1}\else\(^{#1}\)\fi}
+\begin{tabular}{l*{8}{c}}
+\toprule
+            &\multicolumn{1}{c}{agriculture}&\multicolumn{1}{c}{construction}&\multicolumn{1}{c}{financial\_services}&\multicolumn{1}{c}{health}&\multicolumn{1}{c}{manufacturing}&\multicolumn{1}{c}{mining}&\multicolumn{1}{c}{retail}&\multicolumn{1}{c}{transport}\\
+\midrule
+tmax        &     -0.0049         &      0.0033         &      0.0015         &      0.0174         &      0.0012         &      0.0024         &      0.0132\sym{**} &      0.0064         \\
+            &     (0.011)         &     (0.009)         &     (0.002)         &     (0.018)         &     (0.010)         &     (0.003)         &     (0.007)         &     (0.006)         \\
+Constant    &      0.7865\sym{***}&      0.6003\sym{***}&      0.1603\sym{***}&      2.9402\sym{***}&      1.1764\sym{***}&      0.6503\sym{***}&      0.8482\sym{***}&      0.7275\sym{***}\\
+            &     (0.276)         &     (0.210)         &     (0.055)         &     (0.426)         &     (0.235)         &     (0.070)         &     (0.163)         &     (0.155)         \\
+\midrule
+N           &     222,275         &     489,273         &   1,830,833         &     463,397         &     684,727         &   4,680,673         &   1,463,638         &     742,357         \\
+Mean        &                     &                     &                     &                     &                     &                     &                     &                     \\
+\bottomrule
+\end{tabular}
+}

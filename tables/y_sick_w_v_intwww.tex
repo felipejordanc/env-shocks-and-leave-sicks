@@ -1,0 +1,20 @@
+{
+\def\sym#1{\ifmmode^{#1}\else\(^{#1}\)\fi}
+\begin{tabular}{l*{1}{c}}
+\toprule
+            &\multicolumn{1}{c}{Dummy}\\
+\midrule
+work\_tmean  &     -0.0144\sym{***}\\
+            &     (0.005)         \\
+nonwork\_tmean&      0.0190\sym{***}\\
+            &     (0.005)         \\
+c.work\_tmean#c.nonwork\_tmean&      0.0004\sym{**} \\
+            &     (0.000)         \\
+Constant    &      0.9681\sym{***}\\
+            &     (0.007)         \\
+\midrule
+N           &    19819463         \\
+Mean        &                     \\
+\bottomrule
+\end{tabular}
+}

@@ -179,17 +179,40 @@ use "$usedata/reg_w.dta", clear
 
 drop if year == 2020 | year == 2021
 xtset benef_enciptado date
-merge n:1 benef_enciptado date using "$usedata/tmax_dum.dta", keep(1 3) nogenerate
-merge n:1 benef_enciptado date using "$usedata/tmin_dum.dta", keep(1 3) nogenerate
+merge n:1 benef_enciptado date using "$usedata/tmax_dumhour.dta", keep(1 3) nogenerate
 
 estimates clear
-eststo model0p: reghdfe y_dum tmax_dum*, absorb(date cod_comuna reg_month) vce(cluster cod_comuna)
-eststo model1p: reghdfe y_spn tmax_dum*, absorb(date cod_comuna reg_month) vce(cluster cod_comuna)
-eststo model2p: reghdfe y_re tmax_dum*, absorb(date cod_comuna reg_month) vce(cluster cod_comuna)
-eststo model3p: reghdfe y_ant tmax_dum*, absorb(date cod_comuna reg_month) vce(cluster cod_comuna)
+eststo model0p: reghdfe y_dum tre24, absorb(date cod_comuna reg_month) vce(cluster cod_comuna)
+eststo model2p: reghdfe y_dum tre26, absorb(date cod_comuna reg_month) vce(cluster cod_comuna)
+eststo model3p: reghdfe y_dum tre28, absorb(date cod_comuna reg_month) vce(cluster cod_comuna)
+eststo model4p: reghdfe y_dum tre30, absorb(date cod_comuna reg_month) vce(cluster cod_comuna)
+eststo model5p: reghdfe y_dum tre32, absorb(date cod_comuna reg_month) vce(cluster cod_comuna)
+eststo model6p: reghdfe y_dum work_tmean, absorb(date cod_comuna reg_month) vce(cluster cod_comuna)
+eststo model7p: reghdfe y_dum nonwork_tmean, absorb(date cod_comuna reg_month) vce(cluster cod_comuna)
+eststo model8p: reghdfe y_dum tmax, absorb(date cod_comuna reg_month) vce(cluster cod_comuna)
+eststo model9p: reghdfe y_dum tmean, absorb(date cod_comuna reg_month) vce(cluster cod_comuna)
 
 
-esttab model* using "${tables}/y_sick_w.tex",replace nonumber booktabs collabels(none) star(* 0.10 ** 0.05 *** 0.01) varlabels(_cons "Constant") nogaps keep(tmax_dum*) b(%9.4f) se(%9.3f) stats(N Mean,fmt("%9.0fc" "%9.4fc")) mtitles("Dummy" "Spain" "Reactive" "Anticipated") nonotes
+
+esttab model* using "${tables}/y_sick_wwwww.tex",replace nonumber booktabs collabels(none) star(* 0.10 ** 0.05 *** 0.01) varlabels(_cons "Constant") nogaps b(%9.4f) se(%9.3f) stats(N Mean,fmt("%9.0fc" "%9.4fc")) mtitles("Dummy" "Dummy" "Dummy" "Dummy" "Dummy" "Dummy" "Dummy" "Dummy" "Dummy" ) nonotes
+
+foreach m in work_tmean nonwork_tmean{
+	egen `m'_m = mean(`m')
+	replace `m' = `m' - `m'_m
+	drop `m'_m
+}
+eststo model2p: reghdfe y_dum c.work_tmean##c.nonwork_tmean, absorb(date cod_comuna reg_month) vce(cluster cod_comuna)
+
+
+esttab model2p using "${tables}/y_sick_w_v_intwww.tex",replace nonumber booktabs collabels(none) star(* 0.10 ** 0.05 *** 0.01) varlabels(_cons "Constant") nogaps  b(%9.4f) se(%9.3f) stats(N Mean,fmt("%9.0fc" "%9.4fc")) mtitles("Dummy" "Dummy" "Spain" "Spain" "Reactive" "Reactive" "Anticipated" "Anticipated") nonotes
+
+
+
+
+
+
+
+
 estimates clear
 eststo model0p: reghdfe y_dum tmin_dum*, absorb(date cod_comuna reg_month) vce(cluster cod_comuna)
 eststo model1p: reghdfe y_spn tmin_dum*, absorb(date cod_comuna reg_month) vce(cluster cod_comuna)

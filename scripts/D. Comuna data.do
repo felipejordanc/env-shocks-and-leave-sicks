@@ -33,6 +33,7 @@ foreach y in 2019 2020 2021 2022 2023 2024{
 drop comuna_beneficiario
 replace year = 2021 if year == .
 rename cod_comuna_pernat cod_comuna
+save "$usedata/benef_comuna.dta", replace
 merge n:1 cod_comuna using "$usedata/3rds_graph_com.dta", nogenerate
 keep benef_enciptado tmax_3rd year
 reshape wide tmax_3rd, i(benef_enciptado) j(year)
@@ -175,7 +176,7 @@ save "$usedata/reg_com.dta", replace
 
 
 
-
+estimates clear
 
 use "$usedata/reg_com.dta", clear
 drop if year == 2020 | year == 2021
@@ -188,13 +189,13 @@ merge n:1 benef_enciptado date using "$usedata/tmax_dum2.dta", keep(1 3) nogener
 egen tmax_dum_10 = rowtotal(tmax_dum_10_11 tmax_dum_9)
 egen tmax_dum_30 = rowtotal(tmax_dum_30_31 tmax_dum_32_33 tmax_dum_34)
 drop tmax_dum_30_31 tmax_dum_32_33 tmax_dum_34 tmax_dum_10_11 tmax_dum_9
-eststo model1p: reghdfe y_resp tmax_dum* if comtype == 1, absorb(date cod_comuna reg_month) vce(cluster cod_comuna)
+eststo model1p: reghdfe y_dum tmax_dum* if comtype == 1, absorb(date cod_comuna) vce(cluster cod_comuna)
 
 
 
-eststo model2p: reghdfe y_resp tmax_dum* if comtype == 2, absorb(date cod_comuna reg_month) vce(cluster cod_comuna)
+eststo model2p: reghdfe y_dum tmax_dum* if comtype == 2, absorb(date cod_comuna) vce(cluster cod_comuna)
 
 
 
-eststo model3p: reghdfe y_resp tmax_dum* if comtype == 3, absorb(date cod_comuna reg_month) vce(cluster cod_comuna)
-esttab model* using "${tables}/income_tmax_comresp.tex",replace nonumber booktabs collabels(none) star(* 0.10 ** 0.05 *** 0.01) varlabels(_cons "Constant") nogaps keep(tmax_dum*) b(%9.4f) se(%9.3f) stats(N Mean,fmt("%9.0fc" "%9.4fc")) mtitles("Low Income_Cold") nonotes
+eststo model3p: reghdfe y_dum tmax_dum* if comtype == 3, absorb(date cod_comuna) vce(cluster cod_comuna)
+esttab model* using "${tables}/income_tmax_com.tex",replace nonumber booktabs collabels(none) star(* 0.10 ** 0.05 *** 0.01) varlabels(_cons "Constant") nogaps keep(tmax_dum*) b(%9.4f) se(%9.3f) stats(N Mean,fmt("%9.0fc" "%9.4fc")) mtitles("Cold" "Temperate" "Hot") nonotes

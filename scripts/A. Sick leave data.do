@@ -202,6 +202,8 @@ save "$usedata/Employer.dta", replace
 import delimited "$rawdata/sick leaves\T8314.csv", clear varnames(1)
 rename encripbi_rut_traba benef_enciptado
 merge n:1 benef_enciptado using "$usedata/benef_sample1.dta", nogenerate keep(3)
+save "$usedata/Sick_sample.dta", replace
+
 gen date = daily(fecha_emision, "DMY")
 format date %td
 gen date2 = daily(fecha_desde, "DMY")
@@ -313,53 +315,98 @@ save "$usedata/3rds_graph_com.dta", replace
 
 
 ************************************************
-*       1. Random sample                       *
+*         4. Sick leave data cleaning          *
 ************************************************
-foreach y in 2018 2019 2020{
-	import delimited "$rawdata/population/Base Beneficiarios/Data Poblacion `y'.csv", clear varnames(1) 
-	keep benef_enciptado cod_comuna_pernat 
-	gen year = `y'
-	tempfile b_`y'
-	save `b_`y''
+import delimited "$rawdata/sick leaves\T8314.csv", clear varnames(1)
+gen date = daily(fecha_emision, "DMY")
+format date %td
+gen resp = res_cod_capitulo_cie10 == "J00-J99"
+gen suma = 1
+rename encripbi_rut_traba benef_enciptado
+keep benef_enciptado date resp suma
+gen year = year(date)
+merge n:1 benef_enciptado year using "$usedata/benef_comuna.dta", keep(3) nogenerate
+collapse (sum) suma resp, by(cod_comuna date)
+save "$usedata/Sick_tot.dta", replace
+merge 1:1 cod_comuna date using "$usedata/pollution_input.dta", keepusing(meanMP10 meanMP25) keep(1 3)
+
+save "$usedata/poll_corr.dta", replace
+
+************************************************
+*         4. Sick leave data cleaning          *
+************************************************
+use "$usedata/Sick_sample.dta", clear
+
+gen date = daily(fecha_emision, "DMY")
+format date %td
+gen date2 = daily(fecha_desde, "DMY")
+format date2 %td
+gen year = year(date)
+gen delta = date - date2
+keep if delta <= 7 & delta >= -7
+gen resp = res_cod_capitulo_cie10 == "J00-J99"
+gen card = res_cod_capitulo_cie10 == "I00-I99"
+gen infec = res_cod_capitulo_cie10 == "A00-B99"
+gen musc = res_cod_capitulo_cie10 == "M00-M99"
+gen ment = res_cod_capitulo_cie10 == "F00-F99"
+gen num = real(substr(res_diagnostico_cie10, 2, .)) if res_cod_capitulo_cie10 == "N00-N99"
+gen ren = res_diagnostico_cie10 == "E86" | num <20
+gen dig = res_cod_capitulo_cie10 == "K00-K93"
+drop num
+gen week = wofd(date)
+format week %tw
+collapse (max) resp-dig , by(benef_enciptado week)
+rename week date
+
+save "$usedata/Sick_cat.dta", replace
+
+
+************************************************
+*         5. Firm size        *
+************************************************
+local mydir "C:\Users\black\Documents\Plantillas personalizadas de Office\OneDrive_6_7-11-2025_0_100\LT8696_TEST_999_20250710\"
+local files : dir "`mydir'" files "*.txt"
+local i = 1
+foreach f of local files {
+	import delimited "`mydir'\`f'", varnames(1) clear
+	keep codigo_empleador actividad_economica
+	duplicates drop codigo_empleador actividad_economica, force
+	tempfile e_`i'
+	save `e_`i''
+	local ++i
 }
-
-
-foreach y in 2022 2023 2024{
-	import delimited "$rawdata/population/Base Beneficiarios/Data Poblacion `y'.csv", clear varnames(1) 
-	rename código_beneficiario benef_enciptado
-	keep benef_enciptado comuna_beneficiario
-	merge n:1 comuna_beneficiario using "C:\Users\black\Dropbox\GSL\Bases intermedias\codigo_comunas.dta", update nogenerate keep(3)
-	gen year = `y'
-	tempfile b_`y'
-	save `b_`y''
+use `e_1'
+forvalues y = 2/1000{
+	append using `e_`y''
 }
-import delimited "$rawdata/population/Benef_FNS_2021\Benef_FNS_2021.txt", clear varnames(1)
-rename id_asegurado benef_enciptado
-merge n:1 comuna using "C:\Users\black\Dropbox\codigo_comunas.dta", update nogenerate keep(3)
-keep benef_enciptado cod_comuna_pernat
-tempfile b_2021
-save `b_2021'
+duplicates drop codigo_empleador actividad_economica, force
+save "$usedata/cod_emp_act.dta", replace
+merge n:1 actividad_economica using "C:\Users\black\Downloads\cod_emp_act_refined.dta", nogenerate
 
-use `b_2018'
-foreach y in 2019 2020 2021 2022 2023 2024{
-	append using `b_`y''
-}
-drop comuna_beneficiario
-replace year = 2021 if year == .
-rename cod_comuna_pernat cod_comuna
-merge n:1 cod_comuna using "$usedata/3rds_graph_com.dta", nogenerate
-keep benef_enciptado tmax_3rd year
-reshape wide tmax_3rd, i(benef_enciptado) j(year)
-egen row_min = rowmin(tmax_3rd2018-tmax_3rd2024)
-egen row_max = rowmax(tmax_3rd2018-tmax_3rd2024)
-egen n_nonmiss = rownonmiss(tmax_3rd2018-tmax_3rd2024)
+************************************************
+*         4. Sick leave data cleaning          *
+************************************************
+use "$usedata/Sick_sample.dta", clear
 
-gen comtype = row_min if row_min == row_max & n_nonmiss == 7
-drop row_min row_max tmax* n_nonmiss
-drop if comtype == .
-sample 100000, count by(comtype)
-save "$usedata/benef_temp.dta", replace
+gen date = daily(fecha_emision, "DMY")
+format date %td
+gen date2 = daily(fecha_desde, "DMY")
+format date2 %td
+gen year = year(date)
+gen delta = date - date2
+keep if delta <= 7 & delta >= -7
+gen dow = dow(date)
+gen monday    = (dow == 1)
+gen tuesday   = (dow == 2)
+gen wednesday = (dow == 3)
+gen thursday  = (dow == 4)
+gen friday    = (dow == 5)
+gen saturday  = (dow == 6)
+gen sunday    = (dow == 0)
+gen week = wofd(date)
+format week %tw
+collapse (max) monday-sunday , by(benef_enciptado week)
+rename week date
 
-
-
+save "$usedata/Sick_day.dta", replace
 

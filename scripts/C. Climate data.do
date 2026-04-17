@@ -139,6 +139,7 @@ compress
 rename week date
 save "$usedata/tmin_dum.dta", replace
 restore
+preserve
 gen tmax_dum_9 = tmax <10
 gen tmax_dum_34 = tmax >33 & tmax != .
 gen tmax_mean = tmax
@@ -159,11 +160,49 @@ replace tmax_dum_34 = tmax_dum_34/suma
 compress
 rename week date
 save "$usedata/tmax_dum.dta", replace
+restore
+
+xtset benef_enciptado date
+bys cod_comuna: egen p90_tmax = pctile(tmax), p(90)
+bys cod_comuna: egen p95_tmax = pctile(tmax), p(95)
+bys cod_comuna: egen p97_tmax = pctile(tmax), p(97)
+bys cod_comuna: egen p99_tmax = pctile(tmax), p(99)
+
+bys benef_enciptado (date): gen heatwave_3d_90 = tmax >= p90_tmax & L.tmax >= p90_tmax & L2.tmax >= p90_tmax
+bys benef_enciptado (date): gen heatwave_2d_90 = tmax >= p90_tmax & L.tmax >= p90_tmax 
+bys benef_enciptado (date): gen heatwave_3d_95 = tmax >= p95_tmax & L.tmax >= p95_tmax & L2.tmax >= p95_tmax
+bys benef_enciptado (date): gen heatwave_2d_95 = tmax >= p95_tmax & L.tmax >= p95_tmax 
+bys benef_enciptado (date): gen heatwave_3d_97 = tmax >= p97_tmax & L.tmax >= p97_tmax & L2.tmax >= p97_tmax
+bys benef_enciptado (date): gen heatwave_2d_97 = tmax >= p97_tmax & L.tmax >= p97_tmax 
+bys benef_enciptado (date): gen heatwave_3d_99 = tmax >= p99_tmax & L.tmax >= p99_tmax & L2.tmax >= p99_tmax
+bys benef_enciptado (date): gen heatwave_2d_99 = tmax >= p99_tmax & L.tmax >= p99_tmax 
+drop p9*
+compress
+collapse  (max) heatwave* , by(benef_enciptado week)
+rename week date
+save "$usedata/tmax_heatwave.dta", replace
 
 
 
+use "$usedata/reg_w.dta", clear
+
+drop if year == 2020 | year == 2021
+xtset benef_enciptado date
+merge n:1 benef_enciptado date using "$usedata/tmax_heatwave.dta", keep(1 3) nogenerate
+
+estimates clear
+eststo model0p: reghdfe y_dum heatwave_2d_90, absorb(date cod_comuna reg_month) vce(cluster cod_comuna)
+eststo model1p: reghdfe y_dum heatwave_3d_90, absorb(date cod_comuna reg_month) vce(cluster cod_comuna)
+eststo model2p: reghdfe y_dum heatwave_2d_95, absorb(date cod_comuna reg_month) vce(cluster cod_comuna)
+eststo model3p: reghdfe y_dum heatwave_3d_95, absorb(date cod_comuna reg_month) vce(cluster cod_comuna)
+eststo model4p: reghdfe y_dum heatwave_2d_97, absorb(date cod_comuna reg_month) vce(cluster cod_comuna)
+eststo model5p: reghdfe y_dum heatwave_3d_97, absorb(date cod_comuna reg_month) vce(cluster cod_comuna)
+eststo model6p: reghdfe y_dum heatwave_2d_99, absorb(date cod_comuna reg_month) vce(cluster cod_comuna)
+eststo model7p: reghdfe y_dum heatwave_3d_99, absorb(date cod_comuna reg_month) vce(cluster cod_comuna)
 
 
+
+esttab model* using "${tables}/y_sick_heatwave.tex",replace nonumber booktabs collabels(none) star(* 0.10 ** 0.05 *** 0.01) varlabels(_cons "Constant") nogaps b(%9.4f) se(%9.3f) stats(N Mean,fmt("%9.0fc" "%9.4fc")) mtitles("2D - 32C" "3D - 32C" "2D - 35C" "3D - 35C" "2D - 90%" "3D - 90%" "2D - 95%" "3D - 95%") nonotes
 
 
 
@@ -298,6 +337,77 @@ drop suma
 save "$usedata/tmax_dum2.dta", replace
 
 
+
+************************************************
+*      2. Climate monthly database             *
+************************************************
+import delimited "$rawdata/Heat_temp/ERA5_tot.csv", clear varnames(1)
+replace value = value -273.15
+replace band = band-3
+drop if band <1
+gen double datetime = dhms(daily("01jan2018","DMY"), 0, 0, 0) + (band - 1)*3600000
+format datetime %tc
+gen date = dofc(datetime)
+format date %td
+gen hour  = hh(datetime)
+gen tmax = value
+gen tmean = value
+gen tre24 =1 if value >=24
+gen tre26 =1 if value >= 26
+gen tre28 =1 if value >= 28
+gen tre30 =1 if value >= 30
+gen tre32 =1 if value >= 32
+gen work_tmean = value if hour >= 8 & hour <= 18
+gen nonwork_tmean = value if work_tmean == .
+collapse (sum) tre* (mean) tmean work_tmean nonwork_tmean (max) tmax, by(comuna date)
+rename comuna cod_comuna
+rename tmax tmax_hour
+merge 1:1 cod_comuna date using "$usedata/tmax_w.dta", keepusing(tmax)
+gen delta = tmax - tmax_hour
+save "$usedata/tmax_hour.dta", replace
+
+
+
+
+
+
+
+
+
+
+
+clear all
+set obs 1
+gen date = mdy(1,1,2018)
+format date %td
+gen enddate = mdy(12,31,2024)
+format enddate %td
+expand enddate - date + 1
+replace date = date[1] + _n +-1
+drop enddate
+tempfile dates
+save `dates'
+
+use "$usedata/sample_id.dta", clear
+set seed 12345
+*sample 80
+cross using `dates'
+sort benef_enciptado date
+compress
+gen year = year(date)
+merge n:1 benef_enciptado year using "$usedata/id_com.dta", keep(1 3) nogenerate
+merge n:1 cod_comuna date using "$usedata/tmax_hour.dta", keep(1 3) nogenerate
+gen week = wofd(date)
+format week %tw
+compress
+preserve
+
+gen suma = 1
+compress
+collapse (sum) tre* (mean) tmean work_tmean nonwork_tmean (max) tmax, by(benef_enciptado week)
+
+rename week date
+save "$usedata/tmax_dumhour.dta", replace
 
 
 
