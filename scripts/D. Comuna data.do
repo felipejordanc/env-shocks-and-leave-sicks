@@ -3,7 +3,8 @@
 ************************************************
 foreach y in 2018 2019 2020{
 	import delimited "$rawdata/population/Base Beneficiarios/Data Poblacion `y'.csv", clear varnames(1) 
-	keep benef_enciptado cod_comuna_pernat 
+	gen sex = sexo_cor == "HOMBRE"
+	keep benef_enciptado cod_comuna_pernat sex edad_tramo
 	gen year = `y'
 	tempfile b_`y'
 	save `b_`y''
@@ -13,16 +14,22 @@ foreach y in 2018 2019 2020{
 foreach y in 2022 2023 2024{
 	import delimited "$rawdata/population/Base Beneficiarios/Data Poblacion `y'.csv", clear varnames(1) 
 	rename código_beneficiario benef_enciptado
-	keep benef_enciptado comuna_beneficiario
+	gen sex = sexo == "Hombre"
+	keep benef_enciptado comuna_beneficiario sex edad_tramo
 	merge n:1 comuna_beneficiario using "C:\Users\black\Dropbox\GSL\Bases intermedias\codigo_comunas.dta", update nogenerate keep(3)
 	gen year = `y'
 	tempfile b_`y'
 	save `b_`y''
 }
+
 import delimited "$rawdata/population/Benef_FNS_2021\Benef_FNS_2021.txt", clear varnames(1)
 rename id_asegurado benef_enciptado
 merge n:1 comuna using "C:\Users\black\Dropbox\codigo_comunas.dta", update nogenerate keep(3)
-keep benef_enciptado cod_comuna_pernat
+gen sex = sexo == "HOMBRE"
+rename edad edad_tramo
+replace edad= floor(edad/10)
+tostring edad_tramo, replace
+keep benef_enciptado cod_comuna_pernat sex edad_tramo
 tempfile b_2021
 save `b_2021'
 
@@ -30,9 +37,22 @@ use `b_2018'
 foreach y in 2019 2020 2021 2022 2023 2024{
 	append using `b_`y''
 }
-drop comuna_beneficiario
 replace year = 2021 if year == .
+bysort benef_enciptado (year): gen gender = sex[1]
+bysort benef_enciptado (year): gen age = edad_tramo[1]
 rename cod_comuna_pernat cod_comuna
+replace age = "0 a 9 años" if age == "00 a 02 años" | age == "00 a 4 años" | age == "03 a 04 años" | age == "05 a 09 años" | age == "0" 
+replace age = "10 a 19 años" if age == "10 a 14 años" | age == "15 a 19 años" | age == "1" 
+replace age = "20 a 29 años" if age == "20 a 24 años" | age == "25 a 29 años" | age == "2" 
+replace age = "30 a 39 años" if age == "30 a 34 años" | age == "35 a 39 años" | age == "3" 
+replace age = "40 a 49 años" if age == "40 a 44 años" | age == "45 a 49 años" | age == "4" 
+replace age = "50 a 59 años" if age == "50 a 54 años" | age == "55 a 59 años" | age == "5" 
+replace age = "60 a 69 años" if age == "60 a 64 años" | age == "65 a 69 años" | age == "6" 
+replace age = "70 a 79 años" if age == "70 a 74 años" | age == "75 a 79 años" | age == "7" 
+replace age = "80 a más años" if age == "80 a 84 años" | age == "85 a 89 años" | age == "90 a 94 años" | age == "95 a 99 años" | age == "Más de 99 años" | age == "8" | age == "9" | age == "10" | age == "11" 
+replace age = "NA" if age == "S.I." | age == "Sin información" | age == "." 
+drop comuna_beneficiario sex edad_tramo
+
 save "$usedata/benef_comuna.dta", replace
 merge n:1 cod_comuna using "$usedata/3rds_graph_com.dta", nogenerate
 keep benef_enciptado tmax_3rd year
