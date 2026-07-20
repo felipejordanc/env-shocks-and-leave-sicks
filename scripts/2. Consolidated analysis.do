@@ -135,6 +135,35 @@ format week %tw
 drop id delta year reactive
 gen suma = 1
 compress
+preserve
+gen month = month(date)
+gen reg = floor(cod_comuna/1000)
+gen reg_month= month*100 + reg
+replace leave =  . if leave2 == 1
+rename leave y_dum
+replace cond = 0 if cod_comuna == .
+replace y_dum = . if cond == 0
+
+
+replace leave_re = y_dum if leave_re == . & y_dum != 1
+replace leave_ant = y_dum if leave_ant == . & y_dum != 1
+replace leave_re = 0 if leave_re == . & y_dum == 1
+replace leave_ant = 0 if leave_ant == . & y_dum == 1
+replace leave_resp = y_dum if leave_resp == . & y_dum != 1
+replace leave_resp = 0 if leave_resp == . & y_dum == 1
+
+rename leave_re y_re
+rename leave_ant y_ant
+rename leave_resp y_resp
+replace y_dum = y_dum*100
+replace y_re = y_re*100
+replace y_resp = y_resp*100
+replace y_ant = y_ant*100
+gen year = year(date)
+drop month reg suma leave2 cond week leave3 resp
+compress
+save "$usedata/reg_d.dta", replace
+restore
 collapse (max) leave3 leave_re leave_ant leave_resp cod_comuna (sum) suma leave leave2 cond, by(benef_enciptado week)
 rename week date
 gen month = month(dofw(date))

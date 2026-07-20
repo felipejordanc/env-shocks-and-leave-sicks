@@ -1,0 +1,18 @@
+{
+\def\sym#1{\ifmmode^{#1}\else\(^{#1}\)\fi}
+\begin{tabular}{l*{6}{c}}
+\toprule
+            &\multicolumn{1}{c}{Early}&\multicolumn{1}{c}{Early}&\multicolumn{1}{c}{Early}&\multicolumn{1}{c}{Late}&\multicolumn{1}{c}{Late}&\multicolumn{1}{c}{Late}\\
+\midrule
+early\_we\_mean&      0.0026\sym{*}  &                     &      0.0015         &      0.0030\sym{***}&                     &      0.0022\sym{*}  \\
+            &     (0.002)         &                     &     (0.002)         &     (0.001)         &                     &     (0.001)         \\
+late\_we\_mean&                     &      0.0033\sym{**} &      0.0025         &                     &      0.0029\sym{***}&      0.0017         \\
+            &                     &     (0.002)         &     (0.002)         &                     &     (0.001)         &     (0.001)         \\
+Constant    &      0.7225\sym{***}&      0.7073\sym{***}&      0.6928\sym{***}&      0.3946\sym{***}&      0.3970\sym{***}&      0.3748\sym{***}\\
+            &     (0.034)         &     (0.034)         &     (0.040)         &     (0.023)         &     (0.024)         &     (0.028)         \\
+\midrule
+N           &    19815615         &    19815615         &    19815615         &    19815615         &    19815615         &    19815615         \\
+Mean        &                     &                     &                     &                     &                     &                     \\
+\bottomrule
+\end{tabular}
+}

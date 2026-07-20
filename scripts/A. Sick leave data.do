@@ -200,18 +200,27 @@ save "$usedata/Employer.dta", replace
 *         4. Sick leave data cleaning          *
 ************************************************
 import delimited "$rawdata/sick leaves\T8314.csv", clear varnames(1)
+gen date = daily(fecha_emision, "DMY")
+format date %td
+gen year = year(date)
+bysort rut_prof_encriptado: gen obs_id_year = _N
+preserve
+collapse (mean) obs_id_year, by(rut_prof_encriptado)
+egen rank_prof = rank(obs_id_year)
+egen cutoff = pctile(rank_prof), p(99)
+gen top1pct = rank_prof >= cutoff
+keep rut_prof_encriptado top1pct
+tempfile top1
+save `top1'
+restore
+merge n:1 rut_prof_encriptado using `top1', nogenerate
 rename encripbi_rut_traba benef_enciptado
 merge n:1 benef_enciptado using "$usedata/benef_sample1.dta", nogenerate keep(3)
 save "$usedata/Sick_sample.dta", replace
 
-gen date = daily(fecha_emision, "DMY")
-format date %td
+
 gen date2 = daily(fecha_desde, "DMY")
 format date2 %td
-gen year = year(date)
-bysort rut_prof_encriptado year: gen obs_id_year = _N
-bysort year: egen cutoff = pctile(obs_id_year), p(99)
-gen top1pct = obs_id_year >= cutoff
 gen delta = date - date2
 keep if delta <= 7 & delta >= -7
 gen resp = res_cod_capitulo_cie10 == "J00-J99"
@@ -336,12 +345,8 @@ save "$usedata/poll_corr.dta", replace
 *         4. Sick leave data cleaning          *
 ************************************************
 use "$usedata/Sick_sample.dta", clear
-
-gen date = daily(fecha_emision, "DMY")
-format date %td
 gen date2 = daily(fecha_desde, "DMY")
 format date2 %td
-gen year = year(date)
 gen delta = date - date2
 keep if delta <= 7 & delta >= -7
 gen resp = res_cod_capitulo_cie10 == "J00-J99"
@@ -352,12 +357,13 @@ gen ment = res_cod_capitulo_cie10 == "F00-F99"
 gen num = real(substr(res_diagnostico_cie10, 2, .)) if res_cod_capitulo_cie10 == "N00-N99"
 gen ren = res_diagnostico_cie10 == "E86" | num <20
 gen dig = res_cod_capitulo_cie10 == "K00-K93"
+gen inj = res_cod_capitulo_cie10 == "S00-T98"
+
 drop num
 gen week = wofd(date)
 format week %tw
-collapse (max) resp-dig , by(benef_enciptado week)
+collapse (max) resp-inj top1pct dias_otorgados, by(benef_enciptado week)
 rename week date
-
 save "$usedata/Sick_cat.dta", replace
 
 

@@ -149,8 +149,17 @@ forvalues i=5/16{
 	replace tmax_dum_`=`i'*2'_`=`i'*2+1' = 1 if tmax == `i'*2 | tmax == `i'*2 + 1
 }
 gen suma = 1
+gen dow = dow(date)
+gen monday_tmax    = tmax if dow == 1
+gen tuesday_tmax   = tmax if dow == 2
+gen wednesday_tmax = tmax if dow == 3
+gen thursday_tmax  = tmax if dow == 4
+gen friday_tmax   = tmax if dow == 5
+gen saturday_tmax  = tmax if dow == 6
+gen sunday_tmax    = tmax if  dow == 0
+
 compress
-collapse (sum) tmax_dum* suma (max) tmax (mean) tmax_mean, by(benef_enciptado week)
+collapse (sum) tmax_dum* suma (max) tmax monday_tmax-sunday_tmax (mean) tmax_mean, by(benef_enciptado week)
 forvalues i=5/16{
 	replace tmax_dum_`=`i'*2'_`=`i'*2+1' = tmax_dum_`=`i'*2'_`=`i'*2+1'/suma
 }
@@ -410,4 +419,144 @@ rename week date
 save "$usedata/tmax_dumhour.dta", replace
 
 
+************************************************
+*      4. daily rolling            *
+************************************************
 
+
+
+
+clear all
+set obs 1
+gen date = mdy(1,1,2018)
+format date %td
+gen enddate = mdy(12,31,2024)
+format enddate %td
+expand enddate - date + 1
+replace date = date[1] + _n +-1
+drop enddate
+tempfile dates
+save `dates'
+
+use "$usedata/sample_id.dta", clear
+set seed 12345
+*sample 80
+cross using `dates'
+sort benef_enciptado date
+compress
+gen year = year(date)
+merge n:1 benef_enciptado year using "$usedata/id_com.dta", keep(1 3) nogenerate
+merge n:1 cod_comuna date using "$usedata/tmax_w.dta", keep(1 3) nogenerate
+compress
+gen cutoff_30 = tmax - 30
+replace cutoff_30 = 0 if cutoff_30 <0
+gen cutoff_28 = tmax - 28
+replace cutoff_28 = 0 if cutoff_28 <0
+bysort benef_enciptado (date): gen lag_30 = cutoff_30 + cutoff_30[_n-1] + cutoff_30[_n-2]+ cutoff_30[_n-3]+ cutoff_30[_n-4]+ cutoff_30[_n-5]+ cutoff_30[_n-6]
+bysort benef_enciptado (date): gen lead_30 = cutoff_30 + cutoff_30[_n+1] + cutoff_30[_n+2]+ cutoff_30[_n+3]+ cutoff_30[_n+4]+ cutoff_30[_n+5]+ cutoff_30[_n+6]
+bysort benef_enciptado (date): gen lag_28 = cutoff_28 + cutoff_28[_n-1] + cutoff_28[_n-2]+ cutoff_28[_n-3]+ cutoff_28[_n-4]+ cutoff_28[_n-5]+ cutoff_28[_n-6]
+bysort benef_enciptado (date): gen lead_28 = cutoff_28 + cutoff_28[_n+1] + cutoff_28[_n+2]+ cutoff_28[_n+3]+ cutoff_28[_n+4]+ cutoff_28[_n+5]+ cutoff_28[_n+6]
+drop id_all year cod_comuna cutoff*
+compress
+save "$usedata/tmax_cutoff.dta", replace
+
+
+import delimited "$rawdata/sick leaves\T8314.csv", clear varnames(1)
+gen date = daily(fecha_emision, "DMY")
+format date %td
+gen year = year(date)
+bysort rut_prof_encriptado: gen obs_id_year = _N
+preserve
+collapse (mean) obs_id_year, by(rut_prof_encriptado)
+egen rank_prof = rank(obs_id_year)
+egen cutoff = pctile(rank_prof), p(99)
+gen top1pct = rank_prof >= cutoff
+keep rut_prof_encriptado top1pct
+tempfile top1
+save `top1'
+restore
+merge n:1 rut_prof_encriptado using `top1', nogenerate
+rename encripbi_rut_traba benef_enciptado
+collapse (mean) top1pct, by(benef_enciptado)
+replace top1pct = top1pct >= 0.5
+sample 130000, count by(top1pct)
+save "$usedata/sample_cd.dta", replace
+
+
+clear all
+set obs 1
+gen date = mdy(1,1,2018)
+format date %td
+gen enddate = mdy(12,31,2024)
+format enddate %td
+expand enddate - date + 1
+replace date = date[1] + _n +-1
+drop enddate
+tempfile dates
+save `dates'
+
+use "$usedata/sample_id.dta", clear
+set seed 12345
+*sample 80
+cross using `dates'
+sort benef_enciptado date
+compress
+gen year = year(date)
+merge n:1 benef_enciptado year using "$usedata/id_com.dta", keep(1 3) nogenerate
+use "$usedata/tmax_w.dta", clear
+gen week = wofd(date)
+format week %tw
+compress
+preserve
+gen tmin_dum_0 = tmin <0
+gen tmin_dum_20 = tmin >19 & tmin != .
+gen tmin_mean = tmin
+forvalues i=0/9{
+	gen tmin_dum_`=`i'*2'_`=`i'*2+1' = 0
+	replace tmin_dum_`=`i'*2'_`=`i'*2+1' = 1 if tmin == `i'*2 | tmin == `i'*2 + 1
+}
+gen suma = 1
+compress
+collapse (sum) tmin_dum* suma (min) tmin (mean) tmin_mean, by(benef_enciptado week)
+forvalues i=0/9{
+	replace tmin_dum_`=`i'*2'_`=`i'*2+1' = tmin_dum_`=`i'*2'_`=`i'*2+1'/suma 
+}
+drop tmin_dum_8_9
+
+replace tmin_dum_0 = tmin_dum_0/ suma
+replace tmin_dum_20 = tmin_dum_20/suma
+drop suma
+compress
+rename week date
+save "$usedata/tmin_dum.dta", replace
+restore
+preserve
+gen tmax_dum_9 = tmax <10
+gen tmax_dum_34 = tmax >33 & tmax != .
+gen tmax_mean = tmax
+
+forvalues i=5/16{
+	gen tmax_dum_`=`i'*2'_`=`i'*2+1' = 0
+	replace tmax_dum_`=`i'*2'_`=`i'*2+1' = 1 if tmax == `i'*2 | tmax == `i'*2 + 1
+}
+gen suma = 1
+gen dow = dow(date)
+gen monday_tmax    = tmax if dow == 1
+gen tuesday_tmax   = tmax if dow == 2
+gen wednesday_tmax = tmax if dow == 3
+gen thursday_tmax  = tmax if dow == 4
+gen friday_tmax   = tmax if dow == 5
+gen saturday_tmax  = tmax if dow == 6
+gen sunday_tmax    = tmax if  dow == 0
+
+compress
+collapse (sum) tmax_dum* suma (max) tmax monday_tmax-sunday_tmax (mean) tmax_mean, by(cod_comuna week)
+forvalues i=5/16{
+	replace tmax_dum_`=`i'*2'_`=`i'*2+1' = tmax_dum_`=`i'*2'_`=`i'*2+1'/suma
+}
+drop tmax_dum_20_21
+replace tmax_dum_9 = tmax_dum_9/ suma
+replace tmax_dum_34 = tmax_dum_34/suma
+compress
+rename week date
+save "$usedata/tmax_com.dta", replace

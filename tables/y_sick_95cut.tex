@@ -1,0 +1,18 @@
+{
+\def\sym#1{\ifmmode^{#1}\else\(^{#1}\)\fi}
+\begin{tabular}{l*{6}{c}}
+\toprule
+            &\multicolumn{1}{c}{Dummy}&\multicolumn{1}{c}{Dummy}&\multicolumn{1}{c}{Reactive}&\multicolumn{1}{c}{Reactive}&\multicolumn{1}{c}{model4p}&\multicolumn{1}{c}{model5p}\\
+\midrule
+lag\_95      &     -0.0007\sym{**} &                     &     -0.0003         &                     &     -0.0003\sym{*}  &                     \\
+            &     (0.000)         &                     &     (0.000)         &                     &     (0.000)         &                     \\
+lead\_95     &                     &     -0.0006         &                     &     -0.0005         &                     &     -0.0002         \\
+            &                     &     (0.000)         &                     &     (0.000)         &                     &     (0.000)         \\
+Constant    &      0.1450\sym{***}&      0.1449\sym{***}&      0.1077\sym{***}&      0.1077\sym{***}&      0.0440\sym{***}&      0.0439\sym{***}\\
+            &     (0.000)         &     (0.000)         &     (0.000)         &     (0.000)         &     (0.000)         &     (0.000)         \\
+\midrule
+N           &   137379035         &   137305914         &   137385423         &   137312300         &   137381814         &   137308689         \\
+Mean        &                     &                     &                     &                     &                     &                     \\
+\bottomrule
+\end{tabular}
+}

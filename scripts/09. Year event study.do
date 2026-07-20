@@ -31,7 +31,7 @@ if "`c(username)'" == "black"{
 ************************************************
 use "$usedata/reg_w.dta", clear
 
-merge n:1 benef_enciptado date using "$usedata/tmax_dum.dta", keep(1 3) nogenerate keepusing(tmax tmax_mean)
+merge n:1 benef_enciptado date using "$usedata/tmax_dum.dta", keep(1 3) nogenerate
 merge n:1 benef_enciptado date using "$usedata/tmin_dum.dta", keep(1 3) nogenerate keepusing(tmin tmin_mean)
 xtset benef_enciptado date
 

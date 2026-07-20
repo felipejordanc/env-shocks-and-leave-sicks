@@ -1,0 +1,28 @@
+{
+\def\sym#1{\ifmmode^{#1}\else\(^{#1}\)\fi}
+\begin{tabular}{l*{8}{c}}
+\toprule
+            &\multicolumn{1}{c}{Dummy}&\multicolumn{1}{c}{Dummy}&\multicolumn{1}{c}{Reactive}&\multicolumn{1}{c}{Reactive}&\multicolumn{1}{c}{Anticipated}&\multicolumn{1}{c}{Anticipated}&\multicolumn{1}{c}{model6p}&\multicolumn{1}{c}{model7p}\\
+\midrule
+tmax        &     -0.0003         &                     &                     &                     &                     &                     &                     &                     \\
+            &     (0.000)         &                     &                     &                     &                     &                     &                     &                     \\
+heatwave\_3d\_95\_com&                     &      0.0046         &                     &                     &                     &                     &                     &                     \\
+            &                     &     (0.008)         &                     &                     &                     &                     &                     &                     \\
+lag\_95      &                     &                     &     -0.0012\sym{*}  &                     &                     &                     &                     &                     \\
+            &                     &                     &     (0.001)         &                     &                     &                     &                     &                     \\
+lead\_95     &                     &                     &                     &     -0.0011\sym{**} &                     &                     &                     &                     \\
+            &                     &                     &                     &     (0.000)         &                     &                     &                     &                     \\
+lag\_30      &                     &                     &                     &                     &     -0.0007         &                     &                     &                     \\
+            &                     &                     &                     &                     &     (0.000)         &                     &                     &                     \\
+lead\_30     &                     &                     &                     &                     &                     &     -0.0007         &                     &                     \\
+            &                     &                     &                     &                     &                     &     (0.000)         &                     &                     \\
+cutoff\_30   &                     &                     &                     &                     &                     &                     &     -0.0057         &     -0.0130\sym{**} \\
+            &                     &                     &                     &                     &                     &                     &     (0.006)         &     (0.005)         \\
+Constant    &      0.4727\sym{***}&      0.4660\sym{***}&      0.4681\sym{***}&      0.4677\sym{***}&      0.4684\sym{***}&      0.4680\sym{***}&      0.4666\sym{***}&      0.4672\sym{***}\\
+            &     (0.009)         &     (0.000)         &     (0.000)         &     (0.000)         &     (0.001)         &     (0.001)         &     (0.000)         &     (0.000)         \\
+\midrule
+N           &     877,051         &     884,722         &     874,993         &     874,993         &     874,993         &     874,993         &     884,722         &     884,722         \\
+Mean        &                     &                     &                     &                     &                     &                     &                     &                     \\
+\bottomrule
+\end{tabular}
+}

@@ -1,0 +1,26 @@
+{
+\def\sym#1{\ifmmode^{#1}\else\(^{#1}\)\fi}
+\begin{tabular}{l*{2}{c}}
+\toprule
+            &\multicolumn{1}{c}{Max}&\multicolumn{1}{c}{Min}\\
+\midrule
+tmax\_max    &      0.0040\sym{**} &                     \\
+            &    (0.0017)         &                     \\
+tmax\_max\_min&      0.0022         &                     \\
+            &    (0.0016)         &                     \\
+c.tmax\_max#c.tmax\_max\_min&      0.0003         &                     \\
+            &    (0.0002)         &                     \\
+tmin\_max    &                     &      0.0024         \\
+            &                     &    (0.0025)         \\
+tmin\_max\_max&                     &      0.0009         \\
+            &                     &    (0.0011)         \\
+c.tmin\_max#c.tmin\_max\_max&                     &      0.0006\sym{**} \\
+            &                     &    (0.0002)         \\
+Constant    &      0.9790\sym{***}&      0.9754\sym{***}\\
+            &    (0.0025)         &    (0.0028)         \\
+\midrule
+N           &    19815615         &    19815615         \\
+Mean        &                     &                     \\
+\bottomrule
+\end{tabular}
+}

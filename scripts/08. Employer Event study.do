@@ -32,7 +32,7 @@ if "`c(username)'" == "black"{
 use "$usedata/reg_w.dta", clear
 
 drop if year == 2020 | year == 2021
-merge n:1 benef_enciptado date using "$usedata/tmax_dum.dta", keep(1 3) nogenerate keepusing(tmax tmax_mean)
+merge n:1 benef_enciptado date using "$usedata/tmax_dum.dta", keep(1 3) nogenerate
 merge n:1 benef_enciptado date using "$usedata/tmin_dum.dta", keep(1 3) nogenerate keepusing(tmin tmin_mean)
 rename date week
 gen date = mofd(dofw(week))
@@ -47,16 +47,16 @@ merge n:1 actividad_economica using "C:\Users\black\Downloads\cod_emp_act_refine
 xtset benef_enciptado date
 
 estimates clear
-eststo model0p: reghdfe y_dum tmax if income_q == 1, absorb(date cod_comuna reg_month) vce(cluster cod_comuna)
-eststo model1p: reghdfe y_dum tmax if income_q == 2, absorb(date cod_comuna reg_month) vce(cluster cod_comuna)
-eststo model2p: reghdfe y_dum tmax if income_q == 3, absorb(date cod_comuna reg_month) vce(cluster cod_comuna)
-eststo model3p: reghdfe y_dum tmax if income_q == 4, absorb(date cod_comuna reg_month) vce(cluster cod_comuna)
-eststo model4p: reghdfe y_dum tmax if income_q == 5, absorb(date cod_comuna reg_month) vce(cluster cod_comuna)
+eststo model0p: reghdfe y_dum tmax_dum* if income_q == 1, absorb(date cod_comuna reg_month) vce(cluster cod_comuna)
+eststo model1p: reghdfe y_dum tmax_dum* if income_q == 2, absorb(date cod_comuna reg_month) vce(cluster cod_comuna)
+eststo model2p: reghdfe y_dum tmax_dum* if income_q == 3, absorb(date cod_comuna reg_month) vce(cluster cod_comuna)
+eststo model3p: reghdfe y_dum tmax_dum* if income_q == 4, absorb(date cod_comuna reg_month) vce(cluster cod_comuna)
+eststo model4p: reghdfe y_dum tmax_dum* if income_q == 5, absorb(date cod_comuna reg_month) vce(cluster cod_comuna)
 
 
 
 
-esttab model* using "${tables}/y_sick_quint.tex",replace nonumber booktabs collabels(none) star(* 0.10 ** 0.05 *** 0.01) varlabels(_cons "Constant") nogaps b(%9.4f) se(%9.3f) stats(N Mean,fmt("%9.0fc" "%9.4fc")) mtitles("Q1" "Q2" "Q3" "Q4" "Q5") nonotes
+esttab model* using "${tables}/y_sick_quint_dum.tex",replace nonumber booktabs collabels(none) star(* 0.10 ** 0.05 *** 0.01) varlabels(_cons "Constant") nogaps keep(tmax_dum*) b(%9.4f) se(%9.3f) stats(N Mean,fmt("%9.0fc" "%9.4fc")) mtitles("Q1" "Q2" "Q3" "Q4" "Q5") nonotes
 
 estimates clear
 eststo model0p: reghdfe y_dum tmax if indoor_outdoor == "indoor", absorb(date cod_comuna reg_month) vce(cluster cod_comuna)

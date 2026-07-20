@@ -1,0 +1,18 @@
+{
+\def\sym#1{\ifmmode^{#1}\else\(^{#1}\)\fi}
+\begin{tabular}{l*{6}{c}}
+\toprule
+            &\multicolumn{1}{c}{Dummy}&\multicolumn{1}{c}{Dummy}&\multicolumn{1}{c}{Reactive}&\multicolumn{1}{c}{Reactive}&\multicolumn{1}{c}{Anticipated}&\multicolumn{1}{c}{Anticipated}\\
+\midrule
+lag\_30      &      0.0001         &                     &      0.0001         &                     &      0.0000         &                     \\
+            &     (0.000)         &                     &     (0.000)         &                     &     (0.000)         &                     \\
+lead\_30     &                     &      0.0002         &                     &      0.0001         &                     &      0.0000         \\
+            &                     &     (0.000)         &                     &     (0.000)         &                     &     (0.000)         \\
+Constant    &      0.1445\sym{***}&      0.1444\sym{***}&      0.1074\sym{***}&      0.1073\sym{***}&      0.0438\sym{***}&      0.0437\sym{***}\\
+            &     (0.000)         &     (0.000)         &     (0.000)         &     (0.000)         &     (0.000)         &     (0.000)         \\
+\midrule
+N           &   137396601         &   137325134         &   137402993         &   137331520         &   137399380         &   137327910         \\
+Mean        &                     &                     &                     &                     &                     &                     \\
+\bottomrule
+\end{tabular}
+}

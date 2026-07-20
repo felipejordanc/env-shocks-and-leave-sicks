@@ -1,0 +1,337 @@
+library(sf)
+library(dplyr)
+library(ggplot2)
+library(readr)
+library(stringr)
+library(scales)
+library(tidyr)
+# ---- Read data ----
+shp <- st_read("C:/Users/black/Downloads/Comunas/comunas.shp")
+
+df <- read_csv("C:/Users/black/Dropbox/Sick Leave, Heat, Pollution/data/B_intermediate/fig_b.csv")
+df2 <- read_csv("C:/Users/black/Dropbox/Sick Leave, Heat, Pollution/data/B_intermediate/fig_a.csv")
+
+# ---- Harmonize keys ----
+shp <- shp %>%
+  mutate(cod_comuna = str_pad(as.character(cod_comuna), width = 5, pad = "0"))
+
+df <- df %>%
+  mutate(cod_comuna = str_pad(as.character(cod_comuna), width = 5, pad = "0"))
+df2 <- df2 %>%
+  mutate(cod_comuna = str_pad(as.character(cod_comuna), width = 5, pad = "0"))
+df <- df %>%
+  left_join(df2, by = "cod_comuna")
+df <- df %>%
+  mutate(sum = (sum / pob) * 1000)
+# ---- Merge ----
+map_data <- shp %>%
+  left_join(df, by = "cod_comuna")
+map_data <- map_data %>%
+  st_transform(4326)
+# ---- Optional: replace NA with 0 ----
+map_data <- map_data %>%
+  mutate(sum = ifelse(is.na(sum), 0, sum))
+
+# ---- Plot heatmap ----
+LC <- ggplot(map_data) +
+  geom_sf(aes(fill = sum), color = NA) +
+  scale_fill_gradient(low = "green", high = "red") +
+  theme_void() +
+  coord_sf(
+    xlim = c(-80,-66)
+  ) +
+  labs(title= "Daily sick leave cases per 1,000 workers", fill = NULL)
+       
+       # ---- Export ----
+ggsave(
+  filename = "C:/Users/black/Documents/fig_b.png",
+  plot = LC,
+  width = 180,
+  height = 180,
+  units= "mm"
+)
+
+# ---- Plot heatmap ----
+LC <- ggplot(map_data) +
+  geom_sf(aes(fill = pob), color = NA) +
+  scale_fill_gradient(
+    low = "green",
+    high = "red",
+    labels = label_number(big.mark = ",", accuracy = 1)
+  ) + 
+  theme_void() +
+  coord_sf(
+    xlim = c(-80,-66)
+  ) +
+  labs(title= "Number of FONASA workers", fill = NULL)
+       
+       # ---- Export ----
+ggsave(
+  filename = "C:/Users/black/Documents/fig_a.png",
+  plot = LC,
+  width = 180,
+  height = 180,
+  units= "mm"
+)
+
+
+
+
+
+
+
+
+
+
+
+
+
+df <- read_csv("C:/Users/black/Dropbox/Sick Leave, Heat, Pollution/data/B_intermediate/fig_c.csv")
+df <- df %>%
+  mutate(cat_days = factor(
+    cat_days,
+    levels = c(
+      "Over 40 days",
+      "29-40 days",
+      "22-28 days",
+      "15-21 days",
+      "8-14 days",
+      "4-7 days",
+      "1-3 days"
+    ),
+    ordered = TRUE
+  ))
+  LC <- ggplot(df, aes(x = cat_days, y = percent * 100)) +
+  geom_col(fill = "#08306B") +
+  geom_text(
+    aes(label = paste0(round(percent * 100, 1), "%")),
+    hjust = -0.1,   # pushes labels slightly to the right
+    size = 3.5
+  ) +
+  coord_flip() +
+  scale_y_continuous(
+    labels = label_number(suffix = "%"),
+    expand = expansion(mult = c(0, 0.1))  # space for labels
+  ) +
+  labs(
+    title = "Sick leave cases by duration (%)",
+    x = NULL,
+    y = NULL
+  ) +
+  theme_minimal()+
+  theme(plot.title = element_text(hjust = 0.5), panel.grid = element_blank())
+  
+ggsave(
+  filename = "C:/Users/black/Documents/fig_c.png",
+  plot = LC,
+  width = 180,
+  height = 180,
+  units= "mm"
+)
+
+
+
+df <- read_csv("C:/Users/black/Dropbox/Sick Leave, Heat, Pollution/data/B_intermediate/fig_d.csv")
+df <- df %>%
+  mutate(dow = factor(
+    dow,
+    levels = c(
+      "Sunday",
+      "Saturday",
+      "Friday",
+      "Thursday",
+      "Wednesday",
+      "Tuesday",
+      "Monday"
+    ),
+    ordered = TRUE
+  ))
+  
+df_long <- df %>%
+  pivot_longer(
+    cols = c(Start, Emission),
+    names_to = "type",
+    values_to = "percent"
+  )
+LC <-ggplot(df_long, aes(x = dow, y = percent * 100, fill = type)) +
+  geom_col(position = position_dodge(width = 0.9)) +
+  geom_text(
+    aes(label = paste0(round(percent * 100, 1), "%")),
+    position = position_dodge(width = 0.9),
+    hjust = -0.1,
+    size = 3.5
+  ) +
+  coord_flip() +
+  scale_fill_manual(
+    values = c("Start" = "#08306B", "Emission" = "#4292C6")
+  ) +
+  scale_y_continuous(
+    labels = scales::label_number(suffix = "%"),
+    expand = expansion(mult = c(0, 0.1))
+  ) +
+  labs(
+    title = "Sick leave cases by start day (%)",
+    x = NULL,
+    y = NULL,
+    fill = NULL
+  ) +
+  theme_minimal() +
+  theme(plot.title = element_text(hjust = 0.5), panel.grid = element_blank())
+  
+ggsave(
+  filename = "C:/Users/black/Documents/fig_d.png",
+  plot = LC,
+  width = 180,
+  height = 180,
+  units= "mm"
+)
+
+
+
+df <- read_csv("C:/Users/black/Dropbox/Sick Leave, Heat, Pollution/data/B_intermediate/fig_e.csv")
+df <- df %>%
+  select(res_cod_capitulo_cie10, percent) %>%
+  slice_max(percent, n = 6)
+  
+df <- df %>%
+  mutate(res_cod_capitulo_cie10 = recode(res_cod_capitulo_cie10,
+    "F00-F99" = "Mental and behavioural disorders (F00-F99)",
+    "M00-M99" = "Musculoskeletal system and connective tissue (M00-M99)",
+    "J00-J99" = "Diseases of respiratory system (J00-J99)",
+    "U00-U99" = "Special/emergency codes (U00-U99)",
+    "S00-T98" = "Injury, poisoning and other external causes (S00-T98)",
+    "A00-B99" = "Infectious & parasitic diseases (A00-B99)"
+  ))
+df <- df %>%
+  mutate(res_cod_capitulo_cie10 = reorder(res_cod_capitulo_cie10, percent))
+
+
+LC <- ggplot(df, aes(x = res_cod_capitulo_cie10, y = percent * 100)) +
+  geom_col(fill = "#08306B") +
+  geom_text(
+    aes(label = paste0(round(percent * 100, 1), "%")),
+    hjust = -0.1,   # pushes labels slightly to the right
+    size = 3.5
+  ) +
+  coord_flip() +
+  scale_y_continuous(
+    labels = label_number(suffix = "%"),
+    expand = expansion(mult = c(0, 0.1))  # space for labels
+  ) +
+  labs(
+    title = "Sick leave cases by top 6 disease groups (%)",
+    x = NULL,
+    y = NULL
+  ) +
+  theme_minimal()+
+  theme(plot.title = element_text(hjust = 0.5), panel.grid = element_blank())
+  
+ggsave(
+  filename = "C:/Users/black/Documents/fig_e.png",
+  plot = LC,
+  width = 180,
+  height = 180,
+  units= "mm"
+)
+df <- read_csv("C:/Users/black/Dropbox/Sick Leave, Heat, Pollution/data/B_intermediate/fig_f.csv")
+df <- df %>%
+  mutate(gender = factor(gender,
+                         levels = c(0, 1),
+                         labels = c("Female", "Male")))
+scale_factor <- max(df$sum, na.rm = TRUE) / max(df$dias_otorgados, na.rm = TRUE)
+df$gender <- as.factor(df$gender)
+df <- df %>%
+  mutate(age = recode(age,
+    "20 a 29 años" = "20–29 years",
+    "30 a 39 años" = "30–39 years",
+    "40 a 49 años" = "40–49 years",
+    "50 a 59 años" = "50–59 years"
+  ))
+LC <-ggplot(df, aes(x = age)) +
+  geom_col(
+    aes(y = sum, fill = gender),
+    position = position_dodge(width = 0.8),
+    width = 0.7
+  ) +
+
+  geom_line(
+    aes(y = dias_otorgados * scale_factor, color = gender, group = gender),
+    linewidth = 1
+  ) +
+  geom_point(
+    aes(y = dias_otorgados * scale_factor, color = gender),
+    size = 2
+  ) +
+  scale_y_continuous(
+    name = "Annual sick leave cases per 100 workers",
+    sec.axis = sec_axis(
+      transform = function(x) x / scale_factor,
+      breaks = seq(0, 21, by = 4.5), name = "Days per sick leave"
+    )
+  ) +
+  scale_fill_manual(values = c("#08306B", "#4292C6")) +
+  scale_color_manual(values = c("#08306B", "#4292C6")) +
+  labs(
+    title = "Sick leave by age group and sex",
+    x = NULL,
+    fill = NULL,
+    color = NULL
+  ) +
+  
+  theme_minimal() +
+  theme(plot.title = element_text(hjust = 0.5), panel.grid = element_blank())
+ggsave(
+  filename = "C:/Users/black/Documents/fig_f.png",
+  plot = LC,
+  width = 180,
+  height = 180,
+  units= "mm"
+)
+
+
+# ---- Read data ----
+shp <- st_read("C:/Users/black/Downloads/Comunas/comunas.shp")
+
+df <- read_csv("C:/Users/black/Dropbox/Sick Leave, Heat, Pollution/data/B_intermediate/fig_g.csv")
+
+# ---- Harmonize keys ----
+shp <- shp %>%
+  mutate(cod_comuna = str_pad(as.character(cod_comuna), width = 5, pad = "0"))
+
+df <- df %>%
+  mutate(cod_comuna = str_pad(as.character(cod_comuna), width = 5, pad = "0"))
+
+# ---- Merge ----
+map_data <- shp %>%
+  left_join(df, by = "cod_comuna")
+map_data <- map_data %>%
+  st_transform(4326)
+# ---- Optional: replace NA with 0 ----
+map_data <- map_data %>%
+  mutate(tmax = ifelse(is.na(tmax), 0, tmax))
+map_data <- map_data %>%
+  filter(!is.na(year))
+LC <- ggplot(map_data) +
+  geom_sf(aes(fill = tmax), color = NA) +
+  scale_fill_gradient(
+    low = "green",
+    high = "red",
+    limits = c(18, 42),
+    oob = scales::squish   # 👈 important
+  ) +
+  coord_sf(xlim = c(-80, -66), expand = FALSE) +
+  facet_wrap(~ year) +   # 👈 key line
+  theme_void() +
+  labs(
+    title = "Geographic variation of heat in Chile from 2018 to 2024",
+    fill = NULL
+  )
+       
+       # ---- Export ----
+ggsave(
+  filename = "C:/Users/black/Documents/fig_g.png",
+  plot = LC,
+  width = 180,
+  height = 180,
+  units= "mm"
+)
