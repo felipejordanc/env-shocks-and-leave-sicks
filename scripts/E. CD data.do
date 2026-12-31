@@ -356,3 +356,25 @@ save "$usedata/Sick_cat_0cd.dta", replace
 append using "$usedata/Sick_cat_cd.dta"
 save "$usedata/Sick_cat_0cd.dta", replace
 
+import delimited "$rawdata/sick leaves\T8314.csv", clear varnames(1)
+gen date = daily(fecha_emision, "DMY")
+format date %td
+gen year = year(date)
+bysort rut_prof_encriptado: gen obs_id_year = _N
+preserve
+collapse (mean) obs_id_year, by(rut_prof_encriptado)
+egen rank_prof = rank(obs_id_year)
+egen top1pct = xtile(rank_prof), nq(100)
+keep rut_prof_encriptado top1pct
+tempfile top1
+save `top1'
+restore
+merge n:1 rut_prof_encriptado using `top1', nogenerate
+rename encripbi_rut_traba benef_enciptado
+gen date2 = daily(fecha_desde, "DMY")
+format date2 %td
+gen delta = date - date2
+keep if delta <= 7 & delta >= -7
+gen reactive = delta>=0
+collapse (mean) reactive, by(top1pct)
+save "$usedata/docreact.dta", replace

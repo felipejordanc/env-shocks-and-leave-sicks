@@ -277,7 +277,7 @@ drop month reg suma leave2 cond
 compress
 save "$usedata/reg_w.dta", replace
 ************************************************
-*       1. Regressions                 *
+*       1. climate                *
 ************************************************
 
 foreach v in tmax tmin pr{
@@ -437,8 +437,3 @@ tsset cutoff
 tsfill, full
 save "$usedata/doctpct.dta", replace
 
-twoway bar ment cutoff, ///
-    barwidth(.8) ///
-    xlabel(0(5)100) ytitle("% of mental health SL") xtitle("Doctors by percentile")
-
-graph bar ment ,over(cutoff) ytitle("% of mental health SL")
